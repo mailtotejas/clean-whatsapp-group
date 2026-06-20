@@ -54,19 +54,20 @@ apiRoute.post(async (req, res) => {
       body: fs.createReadStream(req.file.path),
     };
 
-    // Upload file to Drive
+  // Upload file to Drive
     const driveRes = await drive.files.create({
       resource: fileMeta,
       media: media,
       fields: "id, webViewLink",
+      supportsAllDrives: true,
     });
 
     // Now set permissions using the returned file ID
     await drive.permissions.create({
       fileId: driveRes.data.id,
       requestBody: { role: "reader", type: "anyone" },
+      supportsAllDrives: true,
     });
-
     const fileLink = driveRes.data.webViewLink;
 
     // Save response to Google Sheets
