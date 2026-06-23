@@ -218,7 +218,7 @@ export default function Home() {
         }
       `}</style>
       <div className="form-container">
-        <h2>Gyanberry - Gyanberry's Meet & Greet and Student WhatsApp Group Registration – 2025 Intake</h2>
+        <h2>Gyanberry - Gyanberry's Meet & Greet and Student WhatsApp Group Registration – 2026 Intake</h2>
         <p className="help-text">
           Join our official student community to connect with peers, receive updates, and get support throughout your university journey. By registering, you'll be invited to exclusive Meet & Greet sessions and added to your university's/ 
           country dedicated WhatsApp group to stay informed and engaged every step of the way..
