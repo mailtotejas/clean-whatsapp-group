@@ -4,12 +4,9 @@ import { google } from "googleapis";
 import fs from "fs";
 import path from "path";
 
-// Multer setup for file upload with size limits
 const upload = multer({
   dest: "/tmp",
-  limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit
-  },
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
     if (!allowedTypes.includes(file.mimetype)) {
@@ -34,17 +31,17 @@ apiRoute.use(upload.single("file"));
 
 apiRoute.post(async (req, res) => {
   try {
-    // Initialize Google APIs
+    const privateKey = Buffer.from(process.env.GOOGLE_PRIVATE_KEY_B64, "base64").toString("utf8");
+
     const auth = new google.auth.JWT(
       process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
       null,
-      process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, "\n"),
+      privateKey,
       ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/spreadsheets"]
     );
     const drive = google.drive({ version: "v3", auth });
     const sheets = google.sheets({ version: "v4", auth });
 
-    // Prepare file metadata
     const fileMeta = {
       name: req.file.originalname,
       parents: [process.env.GOOGLE_DRIVE_FOLDER_ID],
@@ -54,7 +51,6 @@ apiRoute.post(async (req, res) => {
       body: fs.createReadStream(req.file.path),
     };
 
-  // Upload file to Drive
     const driveRes = await drive.files.create({
       resource: fileMeta,
       media: media,
@@ -62,15 +58,14 @@ apiRoute.post(async (req, res) => {
       supportsAllDrives: true,
     });
 
-    // Now set permissions using the returned file ID
     await drive.permissions.create({
       fileId: driveRes.data.id,
       requestBody: { role: "reader", type: "anyone" },
       supportsAllDrives: true,
     });
+
     const fileLink = driveRes.data.webViewLink;
 
-    // Save response to Google Sheets
     const row = [
       req.body.studentName,
       req.body.email,
@@ -93,29 +88,16 @@ apiRoute.post(async (req, res) => {
       requestBody: { values: [row] },
     });
 
-    // Clean up temp file
     fs.unlinkSync(req.file.path);
-
     res.status(200).json({ ok: true });
   } catch (error) {
     console.error("API Error:", error);
-    // Clean up temp file in case of error
     if (req.file?.path) {
-      try {
-        fs.unlinkSync(req.file.path);
-      } catch (e) {
-        console.error("Error cleaning up temp file:", e);
-      }
+      try { fs.unlinkSync(req.file.path); } catch (e) {}
     }
     res.status(500).json({ error: error.message });
   }
 });
 
-// Disable default body parser for file uploads
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
-
+export const config = { api: { bodyParser: false } };
 export default apiRoute;
